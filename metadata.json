@@ -1,0 +1,10 @@
+{
+  "name": "QuantumTCG",
+  "description": "Physical-to-digital automobile trading card game with optical QR scanning, card inventory tiers S/A/B/C/D, digital performance upgrades, and minigames.",
+  "requestFramePermissions": [
+    "android.permission.CAMERA"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
