@@ -47,8 +47,6 @@ import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -77,20 +75,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.ui.AutoTcgViewModel
-import com.example.ui.components.LiquidGlassCard
-import com.example.ui.components.LiquidGlassPill
 import com.example.ui.theme.BrightRed
 import com.example.ui.theme.LiquidGlassBase
 import com.example.ui.theme.LiquidGlassBorder
-import com.example.ui.theme.LiquidGlassElevated
-import com.example.ui.theme.LiquidGlassHighlight
-import com.example.ui.theme.LiquidGlassRedBorder
-import com.example.ui.theme.LiquidGlassRedTint
 import com.example.ui.theme.PitchDark
 import com.example.ui.theme.RacingRed
-import com.example.ui.theme.SurfaceBorder
-import com.example.ui.theme.SurfaceBorderRed
-import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.TextGray
 import com.example.ui.theme.TextWhite
 import com.example.util.QrCodeAnalyzer
@@ -164,27 +153,12 @@ fun ScannerScreen(
             .background(PitchDark),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Top Liquid Glass Header with Back Arrow
+        // Subtle Minimal Header
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(0x552A0A10),
-                            Color(0x35140709)
-                        )
-                    )
-                )
-                .border(
-                    width = 1.dp,
-                    brush = Brush.verticalGradient(
-                        listOf(Color(0x60FFFFFF), Color(0x15FFFFFF), Color.Transparent)
-                    ),
-                    shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
-                )
-                .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
-                .padding(horizontal = 8.dp, vertical = 8.dp)
+                .background(Color(0xD809090D))
+                .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -202,35 +176,28 @@ fun ScannerScreen(
 
                     Column {
                         Text(
-                            text = "PHYSICAL CARD SCANNER",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.2.sp,
-                            color = RacingRed
+                            text = "Card Scanner",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextWhite
                         )
                         Text(
-                            text = "Scan QR to Review & Upgrade",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Black,
-                            color = TextWhite
+                            text = "Scan physical QR code",
+                            fontSize = 11.sp,
+                            color = TextGray
                         )
                     }
                 }
 
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
-                        .background(
-                            if (isTorchOn) Brush.verticalGradient(listOf(RacingRed, BrightRed))
-                            else Brush.verticalGradient(listOf(LiquidGlassElevated, LiquidGlassBase))
-                        )
+                        .background(if (isTorchOn) Color(0x28EF4444) else Color(0x10FFFFFF))
                         .border(
-                            width = 1.dp,
-                            brush = Brush.verticalGradient(
-                                listOf(Color(0x80FFFFFF), Color(0x20FFFFFF))
-                            ),
-                            shape = CircleShape
+                            1.dp,
+                            if (isTorchOn) RacingRed.copy(alpha = 0.6f) else Color(0x18FFFFFF),
+                            CircleShape
                         )
                         .clickable { isTorchOn = !isTorchOn },
                     contentAlignment = Alignment.Center
@@ -238,7 +205,7 @@ fun ScannerScreen(
                     Icon(
                         imageVector = Icons.Default.FlashOn,
                         contentDescription = "Flashlight Toggle",
-                        tint = Color.White,
+                        tint = if (isTorchOn) RacingRed else Color.White,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -332,12 +299,12 @@ fun ScannerScreen(
                 }
             }
 
-            // High-Tech Red Reticle & Laser Sweep Overlay
+            // Subtle Reticle & Laser Sweep Overlay
             Box(
                 modifier = Modifier
-                    .size(260.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .border(2.dp, RacingRed.copy(alpha = 0.85f), RoundedCornerShape(20.dp))
+                    .size(250.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .border(1.dp, Color(0x45FFFFFF), RoundedCornerShape(18.dp))
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val yPos = size.height * laserFraction
@@ -345,98 +312,79 @@ fun ScannerScreen(
                         brush = Brush.horizontalGradient(
                             listOf(
                                 Color.Transparent,
-                                RacingRed,
-                                BrightRed,
-                                Color.White,
-                                BrightRed,
-                                RacingRed,
+                                RacingRed.copy(alpha = 0.65f),
+                                BrightRed.copy(alpha = 0.85f),
+                                RacingRed.copy(alpha = 0.65f),
                                 Color.Transparent
                             )
                         ),
                         start = Offset(0f, yPos),
                         end = Offset(size.width, yPos),
-                        strokeWidth = 3.dp.toPx()
+                        strokeWidth = 2.dp.toPx()
                     )
                 }
 
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(6.dp)
-                        .size(16.dp)
-                        .border(3.dp, RacingRed, RoundedCornerShape(topStart = 8.dp))
+                        .padding(8.dp)
+                        .size(14.dp)
+                        .border(2.dp, RacingRed.copy(alpha = 0.8f), RoundedCornerShape(topStart = 6.dp))
                 )
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .size(16.dp)
-                        .border(3.dp, RacingRed, RoundedCornerShape(topEnd = 8.dp))
+                        .padding(8.dp)
+                        .size(14.dp)
+                        .border(2.dp, RacingRed.copy(alpha = 0.8f), RoundedCornerShape(topEnd = 6.dp))
                 )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(6.dp)
-                        .size(16.dp)
-                        .border(3.dp, RacingRed, RoundedCornerShape(bottomStart = 8.dp))
+                        .padding(8.dp)
+                        .size(14.dp)
+                        .border(2.dp, RacingRed.copy(alpha = 0.8f), RoundedCornerShape(bottomStart = 6.dp))
                 )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(6.dp)
-                        .size(16.dp)
-                        .border(3.dp, RacingRed, RoundedCornerShape(bottomEnd = 8.dp))
+                        .padding(8.dp)
+                        .size(14.dp)
+                        .border(2.dp, RacingRed.copy(alpha = 0.8f), RoundedCornerShape(bottomEnd = 6.dp))
                 )
             }
 
-            // HUD Bottom Helper Pill in Liquid Glass
+            // Subtle Helper Pill
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 16.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color(0x7018080C), Color(0x600C0406))
-                        )
-                    )
-                    .border(
-                        width = 1.dp,
-                        brush = Brush.verticalGradient(
-                            listOf(Color(0x80FFFFFF), Color(0x30FF2244))
-                        ),
-                        shape = RoundedCornerShape(20.dp)
-                    )
-                    .padding(horizontal = 16.dp, vertical = 7.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0x990A0A0F))
+                    .border(1.dp, Color(0x1CFFFFFF), RoundedCornerShape(50))
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = "Align the QR code on your physical card",
+                    text = "Align card QR code inside frame",
                     fontSize = 11.sp,
-                    color = Color.White,
-                    fontWeight = FontWeight.Medium
+                    color = TextWhite,
+                    fontWeight = FontWeight.Normal
                 )
             }
         }
 
-        // Manual Code Entry Fallback in Molded Liquid Glass Drawer
+        // Manual Code Entry Drawer
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(0x551E1424),
-                            Color(0x40100C16)
-                        )
-                    )
-                )
+                .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                .background(Color(0xEC0E0E14))
                 .border(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
-                        listOf(Color(0x70FFFFFF), Color(0x20FFFFFF), Color.Transparent)
+                        listOf(Color(0x18FFFFFF), Color.Transparent)
                     ),
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+                    shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
                 )
         ) {
             Column(
@@ -448,16 +396,15 @@ fun ScannerScreen(
                     Icon(
                         imageVector = Icons.Default.Keyboard,
                         contentDescription = null,
-                        tint = RacingRed,
-                        modifier = Modifier.size(16.dp)
+                        tint = TextGray,
+                        modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "MANUAL CODE ENTRY FALLBACK",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp,
-                        color = RacingRed
+                        text = "Manual Code Entry",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = TextGray
                     )
                 }
 
@@ -505,19 +452,10 @@ fun ScannerScreen(
                         modifier = Modifier
                             .size(50.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (canSubmit) {
-                                    Brush.verticalGradient(listOf(RacingRed, BrightRed))
-                                } else {
-                                    Brush.verticalGradient(listOf(Color(0x302A2A38), Color(0x1522222E)))
-                                }
-                            )
+                            .background(if (canSubmit) Color(0x24EF4444) else Color(0x0DFFFFFF))
                             .border(
                                 width = 1.dp,
-                                brush = Brush.verticalGradient(
-                                    if (canSubmit) listOf(Color(0x80FFFFFF), Color(0x20FFFFFF), RacingRed)
-                                    else listOf(Color(0x20FFFFFF), Color.Transparent)
-                                ),
+                                color = if (canSubmit) Color(0x50EF4444) else Color(0x16FFFFFF),
                                 shape = RoundedCornerShape(12.dp)
                             )
                             .clickable(enabled = canSubmit) {
@@ -531,7 +469,7 @@ fun ScannerScreen(
                         Icon(
                             imageVector = Icons.Default.Send,
                             contentDescription = "Submit",
-                            tint = if (canSubmit) Color.White else TextGray,
+                            tint = if (canSubmit) RacingRed else TextGray,
                             modifier = Modifier.size(18.dp)
                         )
                     }

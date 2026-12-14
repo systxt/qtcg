@@ -53,13 +53,8 @@ import androidx.compose.ui.unit.sp
 import com.example.model.CardInventoryStatus
 import com.example.model.UserCard
 import com.example.ui.theme.CrimsonRed
-import com.example.ui.theme.DeepRed
 import com.example.ui.theme.LegendaryGold
-import com.example.ui.theme.PitchDark
 import com.example.ui.theme.RacingRed
-import com.example.ui.theme.SurfaceBorder
-import com.example.ui.theme.SurfaceBorderRed
-import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.TextGray
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextWhite
@@ -105,7 +100,7 @@ fun HolographicCardView(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(0.68f) // Standard TCG trading card ratio
+            .aspectRatio(0.68f)
             .graphicsLayer {
                 rotationY = animatedRotationY + animatedTiltY
                 rotationX = -animatedTiltX
@@ -137,7 +132,6 @@ fun HolographicCardView(
         contentAlignment = Alignment.Center
     ) {
         if (animatedRotationY <= 90f) {
-            // FRONT OF CARD
             CardFront(
                 userCard = userCard,
                 accentColor = accentColor,
@@ -146,7 +140,6 @@ fun HolographicCardView(
                 tiltY = animatedTiltY
             )
         } else {
-            // BACK OF CARD (Flipped)
             Box(modifier = Modifier.graphicsLayer { rotationY = 180f }) {
                 CardBack(
                     userCard = userCard,
@@ -162,8 +155,8 @@ fun HolographicCardView(
                     .align(Alignment.BottomEnd)
                     .padding(12.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color.Black.copy(alpha = 0.75f))
-                    .border(1.dp, SurfaceBorderRed, RoundedCornerShape(8.dp))
+                    .background(Color(0xB80A0A0E))
+                    .border(1.dp, Color(0x1EFFFFFF), RoundedCornerShape(8.dp))
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -171,14 +164,14 @@ fun HolographicCardView(
                     imageVector = Icons.Default.RotateRight,
                     contentDescription = "Flip",
                     tint = RacingRed,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(13.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = if (isFlipped) "FRONT" else "VIEW QR BACK",
+                    text = if (isFlipped) "Front" else "QR Back",
                     fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    fontWeight = FontWeight.Medium,
+                    color = TextWhite
                 )
             }
         }
@@ -197,61 +190,59 @@ private fun CardFront(
 
     Card(
         modifier = Modifier.fillMaxSize(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color(0x3828283C),
-                            Color(0x8511111A),
-                            Color(0x95080810)
+                            Color(0xE8161620),
+                            Color(0xEE101018),
+                            Color(0xF50A0A10)
                         )
                     )
                 )
                 .border(
-                    width = 1.5.dp,
+                    width = 1.dp,
                     brush = Brush.linearGradient(
                         listOf(
-                            Color(0x90FFFFFF),
-                            accentColor.copy(alpha = 0.85f),
-                            rarityColor.copy(alpha = 0.7f),
-                            Color(0x35FFFFFF)
+                            Color(0x28FFFFFF),
+                            accentColor.copy(alpha = 0.45f),
+                            rarityColor.copy(alpha = 0.35f),
+                            Color(0x14FFFFFF)
                         )
                     ),
-                    shape = RoundedCornerShape(20.dp)
+                    shape = RoundedCornerShape(18.dp)
                 )
                 .drawBehind {
-                    // Top specular highlight gleam
                     drawLine(
                         brush = Brush.horizontalGradient(
                             listOf(
                                 Color.Transparent,
-                                Color(0x80FFFFFF),
-                                Color(0x40EF4444),
+                                Color(0x26FFFFFF),
+                                Color(0x1AEF4444),
                                 Color.Transparent
                             )
                         ),
                         start = Offset(size.width * 0.15f, 1.5f),
                         end = Offset(size.width * 0.85f, 1.5f),
-                        strokeWidth = 2f
+                        strokeWidth = 1.5f
                     )
                 }
         ) {
-            // Holographic Foil Glare Overlay based on tilt
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val shimmerX = size.width * (0.5f + (tiltY / 30f))
                 val shimmerY = size.height * (0.5f + (tiltX / 30f))
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.18f),
-                            RacingRed.copy(alpha = 0.12f),
+                            Color.White.copy(alpha = 0.08f),
+                            RacingRed.copy(alpha = 0.06f),
                             Color.Transparent
                         ),
                         center = Offset(shimmerX, shimmerY),
@@ -263,9 +254,8 @@ private fun CardFront(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(12.dp)
+                    .padding(14.dp)
             ) {
-                // Header: Make, Model, Rating
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -273,44 +263,24 @@ private fun CardFront(
                 ) {
                     Column {
                         Text(
-                            text = car.make.uppercase(),
+                            text = car.make,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.2.sp,
+                            fontWeight = FontWeight.Medium,
                             color = RacingRed
                         )
                         Text(
                             text = car.model,
                             fontSize = 16.sp,
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.SemiBold,
                             color = TextWhite
                         )
                     }
 
-                    // Index Rating Pill - Molded Liquid Glass Lens
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color(0x35FFFFFF),
-                                        Color(0x403B0A11),
-                                        Color(0x60160608)
-                                    )
-                                )
-                            )
-                            .border(
-                                1.dp,
-                                Brush.linearGradient(
-                                    listOf(
-                                        Color(0x80FFFFFF),
-                                        Color(0x20FFFFFF),
-                                        RacingRed
-                                    )
-                                ),
-                                RoundedCornerShape(10.dp)
-                            )
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0x12FFFFFF))
+                            .border(1.dp, Color(0x20FFFFFF), RoundedCornerShape(8.dp))
                             .padding(horizontal = 9.dp, vertical = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -324,8 +294,8 @@ private fun CardFront(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "${userCard.performanceRating}",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Black,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 fontFamily = FontFamily.Monospace,
                                 color = Color.White
                             )
@@ -333,34 +303,15 @@ private fun CardFront(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-                // Vehicle Hero Graphic Display Canvas - Liquid Viewport
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color(0x20FFFFFF),
-                                    Color(0x2819121E),
-                                    Color(0x400A0710)
-                                )
-                            )
-                        )
-                        .border(
-                            1.dp,
-                            Brush.linearGradient(
-                                listOf(
-                                    Color(0x45FFFFFF),
-                                    Color(0x15FFFFFF),
-                                    Color(0x35EF4444)
-                                )
-                            ),
-                            RoundedCornerShape(14.dp)
-                        ),
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x0AFFFFFF))
+                        .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
@@ -369,17 +320,17 @@ private fun CardFront(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(72.dp)
+                                .size(64.dp)
                                 .clip(CircleShape)
-                                .background(RacingRed.copy(alpha = 0.15f))
-                                .border(1.5.dp, RacingRed, CircleShape),
+                                .background(RacingRed.copy(alpha = 0.1f))
+                                .border(1.dp, RacingRed.copy(alpha = 0.45f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.FlashOn,
                                 contentDescription = "Vehicle Art",
                                 tint = RacingRed,
-                                modifier = Modifier.size(40.dp)
+                                modifier = Modifier.size(32.dp)
                             )
                         }
 
@@ -398,49 +349,48 @@ private fun CardFront(
                         Text(
                             text = car.drivetrain,
                             fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            fontWeight = FontWeight.Medium,
+                            color = TextGray,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(DeepRed)
+                                .background(Color(0x14FFFFFF))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
 
-                    // Upgrade Stage Chip
                     if (userCard.upgradeStage > 0) {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(8.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(CrimsonRed)
+                                .background(Color(0x28EF4444))
+                                .border(1.dp, Color(0x55EF4444), RoundedCornerShape(6.dp))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = "STAGE ${userCard.upgradeStage} TUNED",
+                                text = "Stage ${userCard.upgradeStage}",
                                 fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                fontWeight = FontWeight.Medium,
+                                color = TextWhite
                             )
                         }
                     }
 
-                    // Status Badge (if unvaulted)
                     if (userCard.status == CardInventoryStatus.UNVAULTED_FOR_SALE) {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(LegendaryGold.copy(alpha = 0.25f))
-                                .border(1.dp, LegendaryGold, RoundedCornerShape(6.dp))
+                                .background(LegendaryGold.copy(alpha = 0.16f))
+                                .border(1.dp, LegendaryGold.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = "UNVAULTED FOR TRADE",
+                                text = "Unvaulted",
                                 fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.Medium,
                                 color = LegendaryGold
                             )
                         }
@@ -449,22 +399,21 @@ private fun CardFront(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Stats Telemetry Grid in Red & White
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     MiniStatTile(
-                        label = "POWER",
+                        label = "Power",
                         value = "${userCard.currentHp} HP",
                         modifier = Modifier.weight(1f),
-                        color = if (userCard.currentHp > car.baseHp) RacingRed else Color.White
+                        color = if (userCard.currentHp > car.baseHp) RacingRed else TextWhite
                     )
                     MiniStatTile(
-                        label = "TOP SPEED",
+                        label = "Top Speed",
                         value = "${userCard.currentTopSpeedMph} MPH",
                         modifier = Modifier.weight(1f),
-                        color = if (userCard.currentTopSpeedMph > car.topSpeedMph) RacingRed else Color.White
+                        color = if (userCard.currentTopSpeedMph > car.topSpeedMph) RacingRed else TextWhite
                     )
                 }
 
@@ -478,19 +427,18 @@ private fun CardFront(
                         label = "0-60 MPH",
                         value = "${"%.2f".format(userCard.currentZeroToSixtySec)}s",
                         modifier = Modifier.weight(1f),
-                        color = if (userCard.currentZeroToSixtySec < car.zeroToSixtySec) RacingRed else Color.White
+                        color = if (userCard.currentZeroToSixtySec < car.zeroToSixtySec) RacingRed else TextWhite
                     )
                     MiniStatTile(
-                        label = "CORNERING",
+                        label = "Lateral",
                         value = "${"%.2f".format(userCard.currentHandlingG)} G",
                         modifier = Modifier.weight(1f),
-                        color = if (userCard.currentHandlingG > car.handlingG) RacingRed else Color.White
+                        color = if (userCard.currentHandlingG > car.handlingG) RacingRed else TextWhite
                     )
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Bottom Footer: Rarity Badge and Serial Edition
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -502,7 +450,7 @@ private fun CardFront(
                         text = userCard.serialNumber,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         color = TextGray
                     )
                 }
@@ -521,34 +469,34 @@ private fun CardBack(
 
     Card(
         modifier = Modifier.fillMaxSize(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color(0x38242436),
-                            Color(0x850E0E16),
-                            Color(0x9508080E)
+                            Color(0xE814141D),
+                            Color(0xEE0E0E15),
+                            Color(0xF509090E)
                         )
                     )
                 )
                 .border(
-                    width = 1.5.dp,
+                    width = 1.dp,
                     brush = Brush.linearGradient(
                         listOf(
-                            Color(0x85FFFFFF),
-                            accentColor.copy(alpha = 0.75f),
-                            rarityColor.copy(alpha = 0.5f),
-                            Color(0x30FFFFFF)
+                            Color(0x26FFFFFF),
+                            accentColor.copy(alpha = 0.4f),
+                            rarityColor.copy(alpha = 0.3f),
+                            Color(0x14FFFFFF)
                         )
                     ),
-                    shape = RoundedCornerShape(20.dp)
+                    shape = RoundedCornerShape(18.dp)
                 )
                 .padding(14.dp)
         ) {
@@ -557,17 +505,15 @@ private fun CardBack(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                // Top Header: Authenticity Badge
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "QUANTUMTCG AUTHENTICATED",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp,
+                        text = "QuantumTCG Provenance",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
                         color = RacingRed
                     )
 
@@ -575,12 +521,11 @@ private fun CardBack(
                         text = car.serialPrefix,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         color = TextGray
                     )
                 }
 
-                // Center: Physical QR Code Emblem
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     val qrPayload = if (userCard.status == CardInventoryStatus.UNVAULTED_FOR_SALE) {
                         userCard.tradeTransferQrPayload
@@ -597,10 +542,9 @@ private fun CardBack(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
-                        text = if (userCard.status == CardInventoryStatus.UNVAULTED_FOR_SALE) "P2P TRADE TRANSFER TOKEN" else "PHYSICAL CARD QR EMBLEM",
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 0.8.sp,
+                        text = if (userCard.status == CardInventoryStatus.UNVAULTED_FOR_SALE) "Trade Transfer Token" else "Physical Card QR",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
                         color = if (userCard.status == CardInventoryStatus.UNVAULTED_FOR_SALE) RacingRed else TextGray
                     )
 
@@ -608,39 +552,36 @@ private fun CardBack(
                         text = userCard.serialNumber,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         color = TextWhite
                     )
                 }
 
-                // Scanned Date Log (User requirement)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF190B0E))
-                        .border(1.dp, SurfaceBorderRed, RoundedCornerShape(8.dp))
+                        .background(Color(0x0BFFFFFF))
+                        .border(1.dp, Color(0x16FFFFFF), RoundedCornerShape(8.dp))
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Column {
                         Text(
-                            text = "AUTHENTICATED SCAN DATE",
-                            fontSize = 8.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = RacingRed,
-                            letterSpacing = 0.8.sp
+                            text = "Registered",
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = RacingRed
                         )
                         Text(
                             text = userCard.formattedScanDate,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Medium,
                             color = Color.White,
                             fontFamily = FontFamily.Monospace
                         )
                     }
                 }
 
-                // Vehicle Spec Sheet Summary
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -662,7 +603,7 @@ private fun BackSpecRow(label: String, value: String) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(text = label, fontSize = 10.sp, color = TextMuted)
-        Text(text = value, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextGray)
+        Text(text = value, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = TextGray)
     }
 }
 
@@ -676,43 +617,25 @@ private fun MiniStatTile(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0x30FFFFFF),
-                        Color(0x22151524),
-                        Color(0x350D0D16)
-                    )
-                )
-            )
-            .border(
-                1.dp,
-                Brush.linearGradient(
-                    listOf(
-                        Color(0x45FFFFFF),
-                        Color(0x15FFFFFF),
-                        Color(0x30EF4444)
-                    )
-                ),
-                RoundedCornerShape(10.dp)
-            )
+            .background(Color(0x0BFFFFFF))
+            .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(10.dp))
             .padding(horizontal = 9.dp, vertical = 6.dp)
     ) {
         Column {
             Text(
                 text = label,
                 fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextMuted,
-                letterSpacing = 0.5.sp
+                fontWeight = FontWeight.Medium,
+                color = TextMuted
             )
             Text(
                 text = value,
                 fontSize = 13.sp,
-                fontWeight = FontWeight.Black,
+                fontWeight = FontWeight.SemiBold,
                 fontFamily = FontFamily.Monospace,
                 color = color
             )
         }
     }
 }
+

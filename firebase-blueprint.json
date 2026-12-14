@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and arcade progress metrics",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner"
+        },
+        "username": {
+          "type": "string",
+          "description": "Display username chosen by the user"
+        },
+        "authProvider": {
+          "type": "string",
+          "description": "Identity provider used to authenticate (Google)"
+        },
+        "luckyBoxesOpened": {
+          "type": "integer",
+          "description": "Total Lucky Box crates opened"
+        },
+        "statBattlesWon": {
+          "type": "integer",
+          "description": "Total Stat Battle victories"
+        },
+        "statBattlesPlayed": {
+          "type": "integer",
+          "description": "Total Stat Battles played"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile or backup sync was last updated via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "authProvider",
+        "luckyBoxesOpened",
+        "statBattlesWon",
+        "statBattlesPlayed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserCardRecord": {
+      "title": "UserCardRecord",
+      "description": "A physical-to-digital car trading card registered in a user's cloud vault",
+      "type": "object",
+      "properties": {
+        "modelId": {
+          "type": "string",
+          "description": "Vehicle model identifier matching VehicleDatabase"
+        },
+        "serialNumber": {
+          "type": "string",
+          "description": "Physical card serial number"
+        },
+        "scannedAtTimestamp": {
+          "type": "integer",
+          "description": "Epoch millis when card was scanned or traded in"
+        },
+        "formattedScanDate": {
+          "type": "string",
+          "description": "Human-readable scan timestamp"
+        },
+        "upgradeStage": {
+          "type": "integer",
+          "description": "Total digital tuning upgrade stage"
+        },
+        "ecuLevel": {
+          "type": "integer",
+          "description": "ECU tuning upgrade level"
+        },
+        "turboLevel": {
+          "type": "integer",
+          "description": "Turbo induction upgrade level"
+        },
+        "tireLevel": {
+          "type": "integer",
+          "description": "Racing tires upgrade level"
+        },
+        "aeroLevel": {
+          "type": "integer",
+          "description": "Aero package upgrade level"
+        },
+        "weightReductionLevel": {
+          "type": "integer",
+          "description": "Weight reduction upgrade level"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["IN_GARAGE", "UNVAULTED_FOR_SALE", "TRADED_AWAY"],
+          "description": "Vault status of the card"
+        },
+        "transferToken": {
+          "type": "string",
+          "description": "Optional transfer token when unvaulted for trade/sale"
+        },
+        "unvaultedTimestamp": {
+          "type": "integer",
+          "description": "Optional epoch millis when card was unvaulted"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when card was added via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when card was last updated via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "modelId",
+        "serialNumber",
+        "scannedAtTimestamp",
+        "formattedScanDate",
+        "upgradeStage",
+        "ecuLevel",
+        "turboLevel",
+        "tireLevel",
+        "aeroLevel",
+        "weightReductionLevel",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-isolated user profile and arcade career totals"
+    },
+    "/users/{userId}/cards/{cardId}": {
+      "schema": {
+        "$ref": "#/entities/UserCardRecord"
+      },
+      "description": "Owner-isolated digital card vault subcollection"
+    }
+  }
+}

@@ -36,41 +36,41 @@ fun LiquidBackground(
             .fillMaxSize()
             .background(PitchDark)
             .drawBehind {
-                // Top-right subtle liquid crimson pool
+                // Subtle ambient crimson warmth top-right
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0x2E991B1B), // Soft deep red
-                            Color(0x15DC2626),
+                            Color(0x14991B1B),
+                            Color(0x07DC2626),
                             Color.Transparent
                         ),
-                        center = Offset(size.width * 0.95f, size.height * 0.08f),
+                        center = Offset(size.width * 0.92f, size.height * 0.08f),
                         radius = size.width * 0.85f
                     )
                 )
 
-                // Mid-left subtle fluid violet-ruby refraction
+                // Soft slate-ruby depth mid-left
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0x224C0519),
-                            Color(0x10EF4444),
+                            Color(0x0E3B0714),
+                            Color(0x05EF4444),
                             Color.Transparent
                         ),
-                        center = Offset(size.width * 0.05f, size.height * 0.45f),
+                        center = Offset(size.width * 0.06f, size.height * 0.48f),
                         radius = size.width * 0.75f
                     )
                 )
 
-                // Bottom-center subtle liquid amber-red swell
+                // Faint bottom ambient glow
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0x247F1D1D),
-                            Color(0x0CEF4444),
+                            Color(0x107F1D1D),
+                            Color(0x04EF4444),
                             Color.Transparent
                         ),
-                        center = Offset(size.width * 0.5f, size.height * 0.92f),
+                        center = Offset(size.width * 0.5f, size.height * 0.94f),
                         radius = size.width * 0.9f
                     )
                 )
@@ -81,14 +81,13 @@ fun LiquidBackground(
 
 /**
  * Liquid Glass Container:
- * Translucent frosted glass panel with specular highlight rim, refractive gradient fill,
- * and top-edge specular gleam.
+ * Restrained translucent frosted glass panel with hairline border and subtle top gleam.
  */
 @Composable
 fun LiquidGlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(20.dp),
-    tintColor: Color = Color(0x20151522),
+    shape: Shape = RoundedCornerShape(16.dp),
+    tintColor: Color = Color(0x1414141E),
     backgroundColor: Color? = null,
     borderColor: Color? = null,
     accentBorder: Boolean = false,
@@ -99,36 +98,35 @@ fun LiquidGlassCard(
     val borderBrush = if (borderColor != null) {
         Brush.linearGradient(
             listOf(
-                Color(0x70FFFFFF),
-                borderColor,
-                Color(0x30FFFFFF)
+                Color(0x1CFFFFFF),
+                borderColor.copy(alpha = 0.38f),
+                Color(0x0AFFFFFF)
             )
         )
     } else if (accentBorder) {
         Brush.linearGradient(
             listOf(
-                Color(0x80EF4444),
-                Color(0x40FFFFFF),
-                Color(0x35EF4444),
-                Color(0x20FFFFFF)
+                Color(0x28EF4444),
+                Color(0x14FFFFFF),
+                Color(0x14EF4444),
+                Color(0x08FFFFFF)
             )
         )
     } else {
         Brush.linearGradient(
             listOf(
-                Color(0x55FFFFFF),
                 Color(0x18FFFFFF),
-                Color(0x25EF4444),
-                Color(0x12FFFFFF)
+                Color(0x0CFFFFFF),
+                Color(0x0AFFFFFF)
             )
         )
     }
 
     val glassBackground = Brush.verticalGradient(
         listOf(
-            Color(0x30FFFFFF),
+            Color(0x0CFFFFFF),
             effectiveTint,
-            effectiveTint.copy(alpha = effectiveTint.alpha * 1.2f)
+            effectiveTint
         )
     )
 
@@ -138,19 +136,17 @@ fun LiquidGlassCard(
             .background(glassBackground)
             .border(1.dp, borderBrush, shape)
             .drawBehind {
-                // Subtle top specular edge gleam (liquid reflection)
                 drawLine(
                     brush = Brush.horizontalGradient(
                         listOf(
                             Color.Transparent,
-                            Color(0x70FFFFFF),
-                            Color(0x30EF4444),
+                            Color(0x1AFFFFFF),
                             Color.Transparent
                         )
                     ),
-                    start = Offset(size.width * 0.15f, 1f),
-                    end = Offset(size.width * 0.85f, 1f),
-                    strokeWidth = 1.5f
+                    start = Offset(size.width * 0.18f, 1f),
+                    end = Offset(size.width * 0.82f, 1f),
+                    strokeWidth = 1.0f
                 )
             }
             .then(
@@ -162,7 +158,7 @@ fun LiquidGlassCard(
 
 /**
  * Liquid Glass Pill:
- * Molded glass pill badge with glossy refraction, ideal for tiers, tabs, and filters.
+ * Subtle translucent pill badge for tiers, tabs, and filters.
  */
 @Composable
 fun LiquidGlassPill(
@@ -175,15 +171,15 @@ fun LiquidGlassPill(
     val backgroundBrush = if (isSelected) {
         Brush.verticalGradient(
             listOf(
-                activeColor.copy(alpha = 0.95f),
-                Color(0xFF991B1B)
+                activeColor.copy(alpha = 0.25f),
+                activeColor.copy(alpha = 0.14f)
             )
         )
     } else {
         Brush.verticalGradient(
             listOf(
-                Color(0x26FFFFFF),
-                Color(0x1F12121A)
+                Color(0x0EFFFFFF),
+                Color(0x0A101018)
             )
         )
     }
@@ -191,17 +187,16 @@ fun LiquidGlassPill(
     val borderBrush = if (isSelected) {
         Brush.linearGradient(
             listOf(
-                Color(0xCCFFFFFF),
-                activeColor,
-                Color(0x88FFFFFF)
+                Color(0x30FFFFFF),
+                activeColor.copy(alpha = 0.6f),
+                Color(0x18FFFFFF)
             )
         )
     } else {
         Brush.linearGradient(
             listOf(
-                Color(0x45FFFFFF),
-                Color(0x15FFFFFF),
-                Color(0x20EF4444)
+                Color(0x16FFFFFF),
+                Color(0x0AFFFFFF)
             )
         )
     }
@@ -214,7 +209,6 @@ fun LiquidGlassPill(
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
-        // Top specular gleam
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -223,13 +217,13 @@ fun LiquidGlassPill(
                         brush = Brush.horizontalGradient(
                             listOf(
                                 Color.Transparent,
-                                if (isSelected) Color(0x90FFFFFF) else Color(0x50FFFFFF),
+                                if (isSelected) Color(0x35FFFFFF) else Color(0x18FFFFFF),
                                 Color.Transparent
                             )
                         ),
-                        start = Offset(size.width * 0.2f, 1f),
-                        end = Offset(size.width * 0.8f, 1f),
-                        strokeWidth = 1.2f
+                        start = Offset(size.width * 0.22f, 1f),
+                        end = Offset(size.width * 0.78f, 1f),
+                        strokeWidth = 1.0f
                     )
                 }
         )

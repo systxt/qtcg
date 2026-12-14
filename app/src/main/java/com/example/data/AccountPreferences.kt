@@ -13,13 +13,16 @@ class AccountPreferences(context: Context) {
         private const val KEY_EMAIL = "email"
         private const val KEY_USERNAME = "username"
         private const val KEY_DRIVER_TAG = "driver_tag" // legacy fallback
-        private const val KEY_PASSWORD = "user_password"
         private const val KEY_AUTH_PROVIDER = "auth_provider"
         private const val KEY_IS_LOGGED_IN = "is_logged_in"
         private const val KEY_LAST_BACKUP = "last_backup"
         private const val KEY_HAPTICS = "settings_haptics"
         private const val KEY_FOIL_SHEEN = "settings_foil_sheen"
         private const val KEY_AUDIO_SFX = "settings_audio_sfx"
+        private const val KEY_LUCKY_BOXES_OPENED = "lucky_boxes_opened"
+        private const val KEY_BATTLES_WON = "stat_battles_won"
+        private const val KEY_BATTLES_PLAYED = "stat_battles_played"
+        private const val KEY_CLEARED_INITIAL_CARDS = "cleared_initial_cards_v1"
     }
 
     fun getAccount(): UserAccount? {
@@ -43,36 +46,50 @@ class AccountPreferences(context: Context) {
         )
     }
 
-    fun saveAccount(account: UserAccount, password: String? = null) {
-        val editor = prefs.edit()
+    fun saveAccount(account: UserAccount) {
+        prefs.edit()
             .putBoolean(KEY_IS_LOGGED_IN, true)
             .putString(KEY_USER_ID, account.userId)
             .putString(KEY_EMAIL, account.email)
             .putString(KEY_USERNAME, account.username)
-            .putString(KEY_DRIVER_TAG, account.username) // save to legacy tag for safety
+            .putString(KEY_DRIVER_TAG, account.username)
             .putString(KEY_AUTH_PROVIDER, account.authProvider)
             .putLong(KEY_LAST_BACKUP, account.lastBackupTimestamp)
-
-        if (password != null) {
-            editor.putString(KEY_PASSWORD, password)
-        }
-        editor.apply()
-    }
-
-    fun getSavedPassword(): String? {
-        return prefs.getString(KEY_PASSWORD, null)
-    }
-
-    fun getSavedEmail(): String? {
-        return prefs.getString(KEY_EMAIL, null)
+            .remove("user_password")
+            .apply()
     }
 
     fun clearAccount() {
-        prefs.edit().putBoolean(KEY_IS_LOGGED_IN, false).apply()
+        prefs.edit().putBoolean(KEY_IS_LOGGED_IN, false).remove("user_password").apply()
     }
 
     fun updateBackupTimestamp(timestamp: Long) {
         prefs.edit().putLong(KEY_LAST_BACKUP, timestamp).apply()
+    }
+
+    var luckyBoxesOpened: Int
+        get() = prefs.getInt(KEY_LUCKY_BOXES_OPENED, 0)
+        set(value) = prefs.edit().putInt(KEY_LUCKY_BOXES_OPENED, value).apply()
+
+    fun recordLuckyBoxOpened() {
+        luckyBoxesOpened += 1
+    }
+
+    var statBattlesWon: Int
+        get() = prefs.getInt(KEY_BATTLES_WON, 0)
+        set(value) = prefs.edit().putInt(KEY_BATTLES_WON, value).apply()
+
+    var statBattlesPlayed: Int
+        get() = prefs.getInt(KEY_BATTLES_PLAYED, 0)
+        set(value) = prefs.edit().putInt(KEY_BATTLES_PLAYED, value).apply()
+
+    fun recordStatBattleWin() {
+        statBattlesPlayed += 1
+        statBattlesWon += 1
+    }
+
+    fun recordStatBattleLoss() {
+        statBattlesPlayed += 1
     }
 
     var isHapticsEnabled: Boolean
@@ -86,4 +103,8 @@ class AccountPreferences(context: Context) {
     var isAudioSfxEnabled: Boolean
         get() = prefs.getBoolean(KEY_AUDIO_SFX, true)
         set(value) = prefs.edit().putBoolean(KEY_AUDIO_SFX, value).apply()
+
+    var hasClearedInitialCards: Boolean
+        get() = prefs.getBoolean(KEY_CLEARED_INITIAL_CARDS, false)
+        set(value) = prefs.edit().putBoolean(KEY_CLEARED_INITIAL_CARDS, value).apply()
 }

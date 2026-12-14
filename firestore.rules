@@ -1,0 +1,133 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 30 &&
+             data.authProvider is string && data.authProvider.size() >= 1 && data.authProvider.size() <= 30 &&
+             data.luckyBoxesOpened is int && data.luckyBoxesOpened >= 0 && data.luckyBoxesOpened <= 1000000 &&
+             data.statBattlesWon is int && data.statBattlesWon >= 0 && data.statBattlesWon <= 1000000 &&
+             data.statBattlesPlayed is int && data.statBattlesPlayed >= 0 && data.statBattlesPlayed <= 1000000 &&
+             data.statBattlesWon <= data.statBattlesPlayed;
+    }
+
+    function isValidUserCard(data) {
+      return data.modelId is string && data.modelId.size() >= 1 && data.modelId.size() <= 64 &&
+             data.serialNumber is string && data.serialNumber.size() >= 1 && data.serialNumber.size() <= 64 &&
+             data.scannedAtTimestamp is int && data.scannedAtTimestamp >= 0 &&
+             data.formattedScanDate is string && data.formattedScanDate.size() >= 1 && data.formattedScanDate.size() <= 80 &&
+             data.upgradeStage is int && data.upgradeStage >= 0 && data.upgradeStage <= 100 &&
+             data.ecuLevel is int && data.ecuLevel >= 0 && data.ecuLevel <= 20 &&
+             data.turboLevel is int && data.turboLevel >= 0 && data.turboLevel <= 20 &&
+             data.tireLevel is int && data.tireLevel >= 0 && data.tireLevel <= 20 &&
+             data.aeroLevel is int && data.aeroLevel >= 0 && data.aeroLevel <= 20 &&
+             data.weightReductionLevel is int && data.weightReductionLevel >= 0 && data.weightReductionLevel <= 20 &&
+             data.status is string && data.status in ['IN_GARAGE', 'UNVAULTED_FOR_SALE', 'TRADED_AWAY'] &&
+             (!('transferToken' in data) || (data.transferToken is string && data.transferToken.size() >= 1 && data.transferToken.size() <= 64)) &&
+             (!('unvaultedTimestamp' in data) || (data.unvaultedTimestamp is int && data.unvaultedTimestamp >= 0));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'username', 'authProvider',
+                         'luckyBoxesOpened', 'statBattlesWon', 'statBattlesPlayed',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'username', 'authProvider',
+                         'luckyBoxesOpened', 'statBattlesWon', 'statBattlesPlayed',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['username', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['luckyBoxesOpened', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['statBattlesWon', 'statBattlesPlayed', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /cards/{cardId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(cardId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(cardId) &&
+                         incoming().keys().hasAll([
+                           'modelId', 'serialNumber', 'scannedAtTimestamp', 'formattedScanDate',
+                           'upgradeStage', 'ecuLevel', 'turboLevel', 'tireLevel',
+                           'aeroLevel', 'weightReductionLevel', 'status',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'modelId', 'serialNumber', 'scannedAtTimestamp', 'formattedScanDate',
+                           'upgradeStage', 'ecuLevel', 'turboLevel', 'tireLevel',
+                           'aeroLevel', 'weightReductionLevel', 'status',
+                           'transferToken', 'unvaultedTimestamp',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidUserCard(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(cardId) &&
+                         isValidUserCard(incoming()) &&
+                         incoming().modelId == existing().modelId &&
+                         incoming().serialNumber == existing().serialNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['scannedAtTimestamp', 'formattedScanDate', 'status', 'transferToken', 'unvaultedTimestamp', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['upgradeStage', 'ecuLevel', 'turboLevel', 'tireLevel', 'aeroLevel', 'weightReductionLevel', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'transferToken', 'unvaultedTimestamp', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(cardId);
+      }
+    }
+  }
+}

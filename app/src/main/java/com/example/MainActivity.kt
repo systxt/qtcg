@@ -1,6 +1,7 @@
 package com.example
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -33,12 +34,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.model.MinigameView
 import com.example.ui.AutoTcgViewModel
 import com.example.ui.QuantumScreen
 import com.example.ui.QuantumTab
@@ -76,14 +79,24 @@ class MainActivity : ComponentActivity() {
 fun AutoTcgApp(
     viewModel: AutoTcgViewModel = viewModel()
 ) {
+    val isCheckingAuth by viewModel.isCheckingAuth.collectAsStateWithLifecycle()
     val userAccount by viewModel.userAccount.collectAsStateWithLifecycle()
     val currentScreen by viewModel.currentScreen.collectAsStateWithLifecycle()
     val currentTab by viewModel.currentTab.collectAsStateWithLifecycle()
     val inspectedCard by viewModel.inspectedCard.collectAsStateWithLifecycle()
     val revealedCard by viewModel.revealedCard.collectAsStateWithLifecycle()
     val scannerMessage by viewModel.scannerMessage.collectAsStateWithLifecycle()
+    val connectionToast by viewModel.appwriteConnectionToast.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(connectionToast) {
+        connectionToast?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            viewModel.clearConnectionToast()
+        }
+    }
 
     LaunchedEffect(scannerMessage) {
         scannerMessage?.let {
@@ -92,19 +105,25 @@ fun AutoTcgApp(
         }
     }
 
-    // Secondary screen back handling
-    when (currentScreen) {
-        QuantumScreen.SCANNER -> {
-            BackHandler { viewModel.closeScanner() }
-        }
-        QuantumScreen.CARD_DETAIL -> {
-            BackHandler { viewModel.closeInspection() }
-        }
-        QuantumScreen.CREATE_ACCOUNT -> {
-            BackHandler { viewModel.closeCreateAccount() }
-        }
-        QuantumScreen.MAIN_DOCK -> {
-            // Default system back behavior
+    val activeMinigameView by viewModel.activeMinigameView.collectAsStateWithLifecycle()
+    val requiresSignInFirst = !isCheckingAuth && userAccount == null
+
+    if (!requiresSignInFirst && !isCheckingAuth) {
+        when (currentScreen) {
+            QuantumScreen.SCANNER -> {
+                BackHandler { viewModel.closeScanner() }
+            }
+            QuantumScreen.CARD_DETAIL -> {
+                BackHandler { viewModel.closeInspection() }
+            }
+            QuantumScreen.CREATE_ACCOUNT -> {
+                BackHandler { viewModel.closeCreateAccount() }
+            }
+            QuantumScreen.MAIN_DOCK -> {
+                if (currentTab == QuantumTab.MINIGAMES && activeMinigameView != MinigameView.MENU) {
+                    BackHandler { viewModel.returnToMinigameMenu() }
+                }
+            }
         }
     }
 
@@ -114,11 +133,19 @@ fun AutoTcgApp(
             containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
-                // Show bottom dock only on MAIN_DOCK screen
-                if (currentScreen == QuantumScreen.MAIN_DOCK) {
+                val showDock = !isCheckingAuth && (
+                    requiresSignInFirst ||
+                        currentScreen == QuantumScreen.MAIN_DOCK ||
+                        currentScreen == QuantumScreen.CREATE_ACCOUNT
+                    )
+                if (showDock) {
                     QuantumBottomDock(
-                        currentTab = currentTab,
-                        onSelectTab = { viewModel.selectTab(it) }
+                        currentTab = if (requiresSignInFirst) QuantumTab.INVENTORY else currentTab,
+                        onSelectTab = {
+                            if (!requiresSignInFirst) {
+                                viewModel.selectTab(it)
+                            }
+                        }
                     )
                 }
             }
@@ -128,55 +155,72 @@ fun AutoTcgApp(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                when (currentScreen) {
-                    QuantumScreen.MAIN_DOCK -> {
-                        when (currentTab) {
-                            QuantumTab.INVENTORY -> {
-                                InventoryScreen(viewModel = viewModel)
+                when {
+                    isCheckingAuth -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = androidx.compose.ui.Alignment.Center
+                        ) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                color = RacingRed,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+                    requiresSignInFirst -> {
+                        InventoryScreen(viewModel = viewModel)
+                        AuthScreen(
+                            viewModel = viewModel,
+                            onDismiss = null
+                        )
+                    }
+                    else -> {
+                        when (currentScreen) {
+                            QuantumScreen.MAIN_DOCK,
+                            QuantumScreen.CREATE_ACCOUNT -> {
+                                when (currentTab) {
+                                    QuantumTab.INVENTORY -> {
+                                        InventoryScreen(viewModel = viewModel)
+                                    }
+                                    QuantumTab.MINIGAMES -> {
+                                        MinigamesScreen(viewModel = viewModel)
+                                    }
+                                    QuantumTab.ACCOUNT -> {
+                                        AccountScreen(viewModel = viewModel)
+                                    }
+                                }
                             }
-                            QuantumTab.MINIGAMES -> {
-                                MinigamesScreen(viewModel = viewModel)
+                            QuantumScreen.SCANNER -> {
+                                ScannerScreen(viewModel = viewModel)
                             }
-                            QuantumTab.ACCOUNT -> {
-                                if (userAccount != null) {
-                                    AccountScreen(viewModel = viewModel)
-                                } else {
-                                    AuthScreen(
-                                        viewModel = viewModel,
-                                        onDismiss = { viewModel.selectTab(QuantumTab.INVENTORY) }
+                            QuantumScreen.CARD_DETAIL -> {
+                                inspectedCard?.let { card ->
+                                    CardDetailScreen(
+                                        userCard = card,
+                                        viewModel = viewModel
                                     )
+                                } ?: run {
+                                    InventoryScreen(viewModel = viewModel)
                                 }
                             }
                         }
-                    }
-                    QuantumScreen.SCANNER -> {
-                        ScannerScreen(viewModel = viewModel)
-                    }
-                    QuantumScreen.CREATE_ACCOUNT -> {
-                        AuthScreen(
-                            viewModel = viewModel,
-                            onDismiss = { viewModel.closeCreateAccount() }
-                        )
-                    }
-                    QuantumScreen.CARD_DETAIL -> {
-                        inspectedCard?.let { card ->
-                            CardDetailScreen(
-                                userCard = card,
-                                viewModel = viewModel
+
+                        if (currentScreen == QuantumScreen.CREATE_ACCOUNT) {
+                            AuthScreen(
+                                viewModel = viewModel,
+                                onDismiss = { viewModel.closeCreateAccount() }
                             )
-                        } ?: run {
-                            InventoryScreen(viewModel = viewModel)
+                        }
+
+                        revealedCard?.let { card ->
+                            RevealCelebrationSheet(
+                                userCard = card,
+                                onDismiss = { viewModel.dismissReveal() },
+                                onInspectCard = { viewModel.inspectCard(it) }
+                            )
                         }
                     }
-                }
-
-                // Unboxing / Reveal Modal Celebration Sheet on Scan
-                revealedCard?.let { card ->
-                    RevealCelebrationSheet(
-                        userCard = card,
-                        onDismiss = { viewModel.dismissReveal() },
-                        onInspectCard = { viewModel.inspectCard(it) }
-                    )
                 }
             }
         }
@@ -189,21 +233,18 @@ fun QuantumBottomDock(
     onSelectTab: (QuantumTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dockShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-    val glassBorderBrush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+    val dockShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+    val glassBorderBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
         listOf(
-            Color(0x35FFFFFF),
-            Color(0x90EF4444),
-            Color(0x60FFFFFF),
-            Color(0x70DC2626),
-            Color(0x25FFFFFF)
+            Color(0x16FFFFFF),
+            Color(0x06FFFFFF),
+            Color.Transparent
         )
     )
     val glassBackground = androidx.compose.ui.graphics.Brush.verticalGradient(
         listOf(
-            Color(0x45252538),
-            Color(0x950E0E18),
-            Color(0xB507070D)
+            Color(0x2812121A),
+            Color(0x8808080C)
         )
     )
 
@@ -216,6 +257,14 @@ fun QuantumBottomDock(
         containerColor = Color.Transparent,
         windowInsets = WindowInsets.navigationBars
     ) {
+        val dockColors = NavigationBarItemDefaults.colors(
+            selectedIconColor = RacingRed,
+            selectedTextColor = TextWhite,
+            indicatorColor = Color(0x18EF4444),
+            unselectedIconColor = Color(0xFF71717A),
+            unselectedTextColor = Color(0xFF71717A)
+        )
+
         // Tab 1: Inventory
         NavigationBarItem(
             selected = currentTab == QuantumTab.INVENTORY,
@@ -224,51 +273,39 @@ fun QuantumBottomDock(
                 Icon(
                     imageVector = Icons.Default.Style,
                     contentDescription = "Inventory",
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             },
             label = {
                 Text(
                     text = "Inventory",
                     fontSize = 11.sp,
-                    fontWeight = if (currentTab == QuantumTab.INVENTORY) FontWeight.Black else FontWeight.Normal
+                    fontWeight = if (currentTab == QuantumTab.INVENTORY) FontWeight.SemiBold else FontWeight.Normal
                 )
             },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = TextWhite,
-                selectedTextColor = RacingRed,
-                indicatorColor = CrimsonRed.copy(alpha = 0.85f),
-                unselectedIconColor = TextGray,
-                unselectedTextColor = TextGray
-            ),
+            colors = dockColors,
             modifier = Modifier.testTag("tab_inventory")
         )
 
-        // Tab 2: Minigames
+        // Tab 2: Minigames (Lucky Box & Stat Battle)
         NavigationBarItem(
             selected = currentTab == QuantumTab.MINIGAMES,
             onClick = { onSelectTab(QuantumTab.MINIGAMES) },
             icon = {
                 Icon(
                     imageVector = Icons.Default.SportsEsports,
-                    contentDescription = "Minigames",
-                    modifier = Modifier.size(22.dp)
+                    contentDescription = "Arcade",
+                    modifier = Modifier.size(20.dp)
                 )
             },
             label = {
                 Text(
-                    text = "Minigames",
+                    text = "Arcade",
                     fontSize = 11.sp,
-                    fontWeight = if (currentTab == QuantumTab.MINIGAMES) FontWeight.Black else FontWeight.Normal
+                    fontWeight = if (currentTab == QuantumTab.MINIGAMES) FontWeight.SemiBold else FontWeight.Normal
                 )
             },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = TextWhite,
-                selectedTextColor = RacingRed,
-                indicatorColor = CrimsonRed.copy(alpha = 0.85f),
-                unselectedIconColor = TextGray,
-                unselectedTextColor = TextGray
-            ),
+            colors = dockColors,
             modifier = Modifier.testTag("tab_minigames")
         )
 
@@ -280,23 +317,17 @@ fun QuantumBottomDock(
                 Icon(
                     imageVector = Icons.Default.Person,
                     contentDescription = "Account",
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             },
             label = {
                 Text(
                     text = "Account",
                     fontSize = 11.sp,
-                    fontWeight = if (currentTab == QuantumTab.ACCOUNT) FontWeight.Black else FontWeight.Normal
+                    fontWeight = if (currentTab == QuantumTab.ACCOUNT) FontWeight.SemiBold else FontWeight.Normal
                 )
             },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = TextWhite,
-                selectedTextColor = RacingRed,
-                indicatorColor = CrimsonRed.copy(alpha = 0.85f),
-                unselectedIconColor = TextGray,
-                unselectedTextColor = TextGray
-            ),
+            colors = dockColors,
             modifier = Modifier.testTag("tab_account")
         )
     }

@@ -170,46 +170,52 @@ class TcgRepository(
         return Result.success(domain)
     }
 
-    suspend fun seedInitialStarterPackIfEmpty() {
-        // Seed 2 default starter cards if garage is completely brand new
-        val existingCount = cardDao.getCardById("starter-porsche")
-        if (existingCount == null) {
-            val now = System.currentTimeMillis()
-            val dateStr = dateFormat.format(Date(now))
-            
-            val starterPorsche = UserCardEntity(
-                instanceId = "starter-porsche",
-                modelId = "porsche-911-gt3rs",
-                serialNumber = "#0042/0500",
-                scannedAtTimestamp = now - 86400000L,
-                formattedScanDate = dateFormat.format(Date(now - 86400000L)),
-                upgradeStage = 2,
-                ecuLevel = 1,
-                turboLevel = 0,
-                tireLevel = 1,
-                aeroLevel = 0,
-                weightReductionLevel = 0,
-                status = "IN_GARAGE"
-            )
+    suspend fun applyLuckyBoxUpgrade(instanceId: String, part: PerformancePart?): Result<Pair<UserCard, String>> {
+        val entity = cardDao.getCardById(instanceId)
+            ?: return Result.failure(NoSuchElementException("Card not found in garage."))
 
-            val starterSupra = UserCardEntity(
-                instanceId = "starter-supra",
-                modelId = "toyota-supra-mk4",
-                serialNumber = "#0188/1200",
-                scannedAtTimestamp = now - 3600000L,
-                formattedScanDate = dateStr,
-                upgradeStage = 1,
-                ecuLevel = 1,
-                turboLevel = 0,
-                tireLevel = 0,
-                aeroLevel = 0,
-                weightReductionLevel = 0,
-                status = "IN_GARAGE"
-            )
+        // If part is specified, upgrade that part; otherwise choose lowest level part or ECU
+        val targetPart = part ?: PerformancePart.entries.minByOrNull {
+            when (it) {
+                PerformancePart.ECU_TUNING -> entity.ecuLevel
+                PerformancePart.TURBO_INDUCTION -> entity.turboLevel
+                PerformancePart.RACING_TIRES -> entity.tireLevel
+                PerformancePart.AERO_PACKAGE -> entity.aeroLevel
+                PerformancePart.WEIGHT_REDUCTION -> entity.weightReductionLevel
+            }
+        } ?: PerformancePart.ECU_TUNING
 
-            cardDao.insertCard(starterPorsche)
-            cardDao.insertCard(starterSupra)
+        val currentLevel = when (targetPart) {
+            PerformancePart.ECU_TUNING -> entity.ecuLevel
+            PerformancePart.TURBO_INDUCTION -> entity.turboLevel
+            PerformancePart.RACING_TIRES -> entity.tireLevel
+            PerformancePart.AERO_PACKAGE -> entity.aeroLevel
+            PerformancePart.WEIGHT_REDUCTION -> entity.weightReductionLevel
         }
+
+        // Lucky box allows bonus overclocking beyond normal limit
+        val newLevel = currentLevel + 1
+
+        val updatedEntity = when (targetPart) {
+            PerformancePart.ECU_TUNING -> entity.copy(ecuLevel = newLevel, upgradeStage = entity.upgradeStage + 1)
+            PerformancePart.TURBO_INDUCTION -> entity.copy(turboLevel = newLevel, upgradeStage = entity.upgradeStage + 1)
+            PerformancePart.RACING_TIRES -> entity.copy(tireLevel = newLevel, upgradeStage = entity.upgradeStage + 1)
+            PerformancePart.AERO_PACKAGE -> entity.copy(aeroLevel = newLevel, upgradeStage = entity.upgradeStage + 1)
+            PerformancePart.WEIGHT_REDUCTION -> entity.copy(weightReductionLevel = newLevel, upgradeStage = entity.upgradeStage + 1)
+        }
+
+        cardDao.insertCard(updatedEntity)
+        val domain = updatedEntity.toDomain()
+            ?: return Result.failure(IllegalStateException("Failed to load vehicle model data."))
+
+        val bonusSummary = if (part == null) "Quantum Overclock applied! ${targetPart.title} boosted to Stage $newLevel!"
+                           else "${targetPart.title} upgraded to Stage $newLevel!"
+
+        return Result.success(Pair(domain, bonusSummary))
+    }
+
+    suspend fun clearAllCards() {
+        cardDao.clearAllCards()
     }
 
     private fun UserCardEntity.toDomain(): UserCard? {

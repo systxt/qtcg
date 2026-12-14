@@ -24,19 +24,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -50,19 +43,8 @@ import com.example.model.UserCard
 import com.example.ui.components.HolographicCardView
 import com.example.ui.components.LiquidBackground
 import com.example.ui.components.LiquidGlassCard
-import com.example.ui.components.LiquidGlassPill
 import com.example.ui.components.RarityBadge
-import com.example.ui.theme.CrimsonRed
-import com.example.ui.theme.LiquidGlassBase
-import com.example.ui.theme.LiquidGlassBorder
-import com.example.ui.theme.LiquidGlassElevated
-import com.example.ui.theme.LiquidGlassHighlight
-import com.example.ui.theme.LiquidGlassRedBorder
-import com.example.ui.theme.LiquidGlassRedTint
-import com.example.ui.theme.PitchDark
 import com.example.ui.theme.RacingRed
-import com.example.ui.theme.SurfaceBorderRed
-import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.TextGray
 import com.example.ui.theme.TextWhite
 
@@ -88,38 +70,26 @@ fun RevealCelebrationSheet(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                // Header Molded Liquid Ruby Pill
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color(0x803B070B), Color(0x601E0305))
-                            )
-                        )
-                        .border(
-                            width = 1.2.dp,
-                            brush = Brush.verticalGradient(
-                                listOf(Color(0x80FFFFFF), Color(0x40FF2244), Color(0x20FFFFFF))
-                            ),
-                            shape = RoundedCornerShape(22.dp)
-                        )
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0x14EF4444))
+                        .border(1.dp, Color(0x35EF4444), RoundedCornerShape(50))
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = null,
                             tint = RacingRed,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "PHYSICAL CARD SCANNED & REGISTERED",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.sp,
-                            color = Color.White
+                            text = "Card Registered",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = TextWhite
                         )
                     }
                 }
@@ -128,17 +98,16 @@ fun RevealCelebrationSheet(
 
                 Text(
                     text = car.fullName,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Black,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = TextWhite,
                     textAlign = TextAlign.Center
                 )
 
-                RarityBadge(rarity = car.rarity, modifier = Modifier.padding(top = 4.dp))
+                RarityBadge(rarity = car.rarity, modifier = Modifier.padding(top = 6.dp))
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // The Card View
                 AnimatedVisibility(
                     visible = true,
                     enter = scaleIn(spring(stiffness = Spring.StiffnessLow)) + fadeIn()
@@ -153,47 +122,43 @@ fun RevealCelebrationSheet(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                // Scanned Date Provenance Box in Liquid Ruby Glass
                 LiquidGlassCard(
                     modifier = Modifier.fillMaxWidth(0.9f),
-                    shape = RoundedCornerShape(16.dp),
-                    backgroundColor = LiquidGlassRedTint,
-                    borderColor = LiquidGlassRedBorder
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "AUTHENTICATED REGISTRATION TIMESTAMP",
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Black,
-                            color = RacingRed,
-                            letterSpacing = 1.sp
+                            text = "Registered",
+                            fontSize = 11.sp,
+                            color = RacingRed
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = userCard.formattedScanDate,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
                             color = TextWhite,
                             fontFamily = FontFamily.Monospace
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Serial: ${userCard.serialNumber}",
-                            fontSize = 10.sp,
+                            text = userCard.serialNumber,
+                            fontSize = 11.sp,
                             color = TextGray,
                             fontFamily = FontFamily.Monospace
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
-                // Action Buttons in Liquid Glass
                 Row(
                     modifier = Modifier.fillMaxWidth(0.9f),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -201,39 +166,23 @@ fun RevealCelebrationSheet(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(46.dp)
+                            .height(48.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(LiquidGlassElevated)
-                            .border(
-                                width = 1.dp,
-                                brush = Brush.verticalGradient(
-                                    listOf(Color(0x60FFFFFF), Color(0x15FFFFFF))
-                                ),
-                                shape = RoundedCornerShape(12.dp)
-                            )
+                            .background(Color(0x0EFFFFFF))
+                            .border(1.dp, Color(0x16FFFFFF), RoundedCornerShape(12.dp))
                             .clickable { onDismiss() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Back to Inventory", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TextGray)
+                        Text("Back", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = TextGray)
                     }
 
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(46.dp)
+                            .height(48.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(RacingRed, CrimsonRed)
-                                )
-                            )
-                            .border(
-                                width = 1.dp,
-                                brush = Brush.verticalGradient(
-                                    listOf(Color(0x80FFFFFF), Color(0x20FFFFFF), RacingRed)
-                                ),
-                                shape = RoundedCornerShape(12.dp)
-                            )
+                            .background(Color(0x1CEF4444))
+                            .border(1.dp, Color(0x45EF4444), RoundedCornerShape(12.dp))
                             .clickable {
                                 onDismiss()
                                 onInspectCard(userCard)
@@ -241,9 +190,9 @@ fun RevealCelebrationSheet(
                         contentAlignment = Alignment.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(imageVector = Icons.Default.Tune, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(imageVector = Icons.Default.Tune, contentDescription = null, tint = RacingRed, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Review & Upgrade", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                            Text("Review & Tune", color = TextWhite, fontWeight = FontWeight.Medium, fontSize = 13.sp)
                         }
                     }
                 }

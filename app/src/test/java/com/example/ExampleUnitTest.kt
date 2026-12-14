@@ -125,4 +125,26 @@ class ExampleUnitTest {
         assertEquals("Discord", discordAccount.authProvider)
         assertEquals("DiscordDrifter_404", discordAccount.username)
     }
+
+    @Test
+    fun testLuckyBoxRewardsGeneration() {
+        val rewards = com.example.model.LuckyBoxReward.generateRandomBoxes()
+        assertEquals(6, rewards.size)
+        // Ensure all 6 have valid title, description, and bonus display
+        assertTrue(rewards.all { it.title.isNotBlank() })
+        assertTrue(rewards.all { it.description.isNotBlank() })
+        assertTrue(rewards.all { it.hpBonusDisplay.isNotBlank() })
+        // Check that at least one is a Quantum Overclock
+        assertTrue(rewards.any { it.isOverclock })
+    }
+
+    @Test
+    fun testStatBattleRivalSquads() {
+        val rivals = com.example.model.RivalSquad.ALL_RIVALS
+        assertEquals(3, rivals.size)
+        assertTrue(rivals.all { it.carModels.size == 3 })
+        assertTrue(rivals.all { it.totalHp > 500 })
+        assertTrue(rivals.all { it.totalTopSpeedMph > 300 })
+        assertTrue(rivals.all { it.totalBattleScore > 0 })
+    }
 }

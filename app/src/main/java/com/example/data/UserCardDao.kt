@@ -34,4 +34,7 @@ interface UserCardDao {
 
     @Query("DELETE FROM user_cards WHERE instanceId = :instanceId")
     suspend fun deleteById(instanceId: String)
+
+    @Query("DELETE FROM user_cards")
+    suspend fun clearAllCards()
 }
