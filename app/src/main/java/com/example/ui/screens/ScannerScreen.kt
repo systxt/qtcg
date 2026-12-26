@@ -9,6 +9,7 @@ import android.os.Vibrator
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
@@ -32,8 +33,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.AutoTcgViewModel
 import com.example.ui.theme.BrightRed
 import com.example.ui.theme.LiquidGlassBase
@@ -118,8 +123,18 @@ fun ScannerScreen(
         }
     }
 
+    val hapticsEnabled by viewModel.hapticsEnabled.collectAsStateWithLifecycle()
     var manualCodeInput by remember { mutableStateOf("") }
     var isTorchOn by remember { mutableStateOf(false) }
+    var boundCamera by remember { mutableStateOf<Camera?>(null) }
+
+    LaunchedEffect(isTorchOn, boundCamera) {
+        try {
+            boundCamera?.cameraControl?.enableTorch(isTorchOn)
+        } catch (_: Exception) {
+            // Optional torch control
+        }
+    }
 
     // Laser scan animation
     val infiniteTransition = rememberInfiniteTransition(label = "laser_transition")
@@ -134,13 +149,14 @@ fun ScannerScreen(
     )
 
     fun triggerVibration() {
+        if (!hapticsEnabled) return
         try {
             val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator?.vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE))
+                vibrator?.vibrate(VibrationEffect.createOneShot(80, VibrationEffect.DEFAULT_AMPLITUDE))
             } else {
                 @Suppress("DEPRECATION")
-                vibrator?.vibrate(120)
+                vibrator?.vibrate(80)
             }
         } catch (_: Exception) {
             // Optional vibration
@@ -150,7 +166,10 @@ fun ScannerScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(PitchDark),
+            .background(PitchDark)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Subtle Minimal Header
@@ -169,20 +188,20 @@ fun ScannerScreen(
                     IconButton(onClick = { viewModel.closeScanner() }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back to Inventory",
+                            contentDescription = "Back to Vault",
                             tint = Color.White
                         )
                     }
 
                     Column {
                         Text(
-                            text = "Card Scanner",
+                            text = "Import Digital Card",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = TextWhite
                         )
                         Text(
-                            text = "Scan physical QR code",
+                            text = "Scan card or trade QR",
                             fontSize = 11.sp,
                             color = TextGray
                         )
@@ -254,6 +273,7 @@ fun ScannerScreen(
                                     preview,
                                     imageAnalysis
                                 )
+                                boundCamera = camera
                                 camera.cameraControl.enableTorch(isTorchOn)
                             } catch (_: Exception) {
                                 // Camera binding fallback
@@ -284,7 +304,7 @@ fun ScannerScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Grant camera permission to scan your physical automobile cards.",
+                        text = "Grant camera permission to scan digital card or trade QR codes.",
                         fontSize = 12.sp,
                         color = TextGray,
                         textAlign = TextAlign.Center
@@ -365,7 +385,7 @@ fun ScannerScreen(
                     .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = "Align card QR code inside frame",
+                    text = "Align digital QR code inside frame",
                     fontSize = 11.sp,
                     color = TextWhite,
                     fontWeight = FontWeight.Normal
@@ -401,7 +421,7 @@ fun ScannerScreen(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Manual Code Entry",
+                        text = "Enter Card or Trade Code",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = TextGray

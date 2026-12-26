@@ -407,6 +407,45 @@ class AutoTcgViewModel(application: Application) : AndroidViewModel(application)
         _revealedCard.value = null
     }
 
+    fun openDigitalPack() {
+        viewModelScope.launch {
+            val models = com.example.model.VehicleDatabase.allModels
+            if (models.isEmpty()) return@launch
+
+            val weightedPool = models.flatMap { car ->
+                val weight = when (car.rarity) {
+                    com.example.model.CardRarity.COMMON -> 8
+                    com.example.model.CardRarity.RARE -> 6
+                    com.example.model.CardRarity.EPIC -> 4
+                    com.example.model.CardRarity.LEGENDARY -> 2
+                    com.example.model.CardRarity.MYTHIC -> 1
+                }
+                List(weight) { car }
+            }
+            val picked = weightedPool.random()
+            val serialNum = String.format(
+                java.util.Locale.US,
+                "#%04d/%04d",
+                (1..picked.editionTotal).random(),
+                picked.editionTotal
+            )
+            val payload = "QUANTUMTCG://CARD?id=${picked.modelId}&serial=$serialNum&code=${picked.qrCodeKey}"
+
+            val repo = _appwriteRepo.value
+            val result = repo?.scanOrRegisterCard(payload) ?: localRepository.scanOrRegisterCard(payload)
+            if (result.isSuccess) {
+                val card = result.getOrNull()
+                _revealedCard.value = card
+                _scannerMessage.value = "Digital card minted to your vault."
+                if (_inspectedCard.value?.instanceId == card?.instanceId) {
+                    _inspectedCard.value = card
+                }
+            } else {
+                _scannerMessage.value = result.exceptionOrNull()?.message ?: "Unable to mint digital card."
+            }
+        }
+    }
+
     fun scanQrCode(payload: String) {
         viewModelScope.launch {
             val repo = _appwriteRepo.value
@@ -414,12 +453,12 @@ class AutoTcgViewModel(application: Application) : AndroidViewModel(application)
             if (result.isSuccess) {
                 val card = result.getOrNull()
                 _revealedCard.value = card
-                _scannerMessage.value = "Card authenticated and added to inventory."
+                _scannerMessage.value = "Digital card added to your vault."
                 if (_inspectedCard.value?.instanceId == card?.instanceId) {
                     _inspectedCard.value = card
                 }
             } else {
-                _scannerMessage.value = result.exceptionOrNull()?.message ?: "Invalid QR code"
+                _scannerMessage.value = result.exceptionOrNull()?.message ?: "Invalid card code"
             }
         }
     }

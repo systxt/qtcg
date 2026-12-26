@@ -54,8 +54,8 @@ fun RarityBadge(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(rarity.color.copy(alpha = 0.15f))
-            .border(1.dp, rarity.color.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+            .background(rarity.color.copy(alpha = 0.12f))
+            .border(1.dp, rarity.color.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
             .padding(horizontal = 7.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -66,7 +66,7 @@ fun RarityBadge(
                     imageVector = Icons.Default.Star,
                     contentDescription = null,
                     tint = rarity.color,
-                    modifier = Modifier.size(11.dp)
+                    modifier = Modifier.size(10.dp)
                 )
             }
         }
@@ -74,8 +74,8 @@ fun RarityBadge(
             text = rarity.title.uppercase(),
             color = rarity.color,
             fontSize = 9.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 0.8.sp
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.6.sp
         )
     }
 }
@@ -92,7 +92,7 @@ fun StatProgressBar(
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 600),
+        animationSpec = tween(durationMillis = 550),
         label = "stat_progress"
     )
 
@@ -106,14 +106,14 @@ fun StatProgressBar(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = TextGray,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Normal
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = value,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = TextWhite,
                     fontFamily = FontFamily.Monospace
                 )
@@ -131,27 +131,27 @@ fun StatProgressBar(
                     Text(
                         text = "($deltaPrefix${"%.1f".format(delta)})",
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = deltaColor
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(5.dp))
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(Color(0xFF1E1E26))
+                .height(5.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(Color(0xFF1A1A22))
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(animatedProgress)
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(3.dp))
                     .background(
                         Brush.horizontalGradient(
                             listOf(DeepRed, barColor)
@@ -172,7 +172,7 @@ fun TachometerDial(
 ) {
     val animatedRating by animateFloatAsState(
         targetValue = rating.toFloat(),
-        animationSpec = tween(800),
+        animationSpec = tween(700),
         label = "rating_anim"
     )
 
@@ -180,14 +180,14 @@ fun TachometerDial(
         modifier = modifier.size(sizeDp.dp),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.size((sizeDp - 10).dp)) {
-            val strokeWidth = 14.dp.toPx()
+        Canvas(modifier = Modifier.size((sizeDp - 8).dp)) {
+            val strokeWidth = 10.dp.toPx()
             val arcSize = size.width - strokeWidth
             val topLeft = Offset(strokeWidth / 2, strokeWidth / 2)
 
             // Background arc (135 degrees to 405 degrees -> 270 deg span)
             drawArc(
-                color = Color(0xFF1E1E26),
+                color = Color(0xFF1B1B24),
                 startAngle = 135f,
                 sweepAngle = 270f,
                 useCenter = false,
@@ -204,7 +204,7 @@ fun TachometerDial(
                 brush = Brush.sweepGradient(
                     0.0f to DeepRed,
                     0.5f to CrimsonRed,
-                    1.0f to BrightRed
+                    1.0f to accentColor
                 ),
                 startAngle = 135f,
                 sweepAngle = sweep,
@@ -214,7 +214,7 @@ fun TachometerDial(
                 style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
             )
 
-            // Redline tick mark
+            // Subtle redline tick mark
             val redlineAngle = Math.toRadians((135 + 270 * 0.85).toDouble())
             val centerX = size.width / 2
             val centerY = size.height / 2
@@ -227,10 +227,10 @@ fun TachometerDial(
             val endY = centerY + (outerRadius * sin(redlineAngle)).toFloat()
 
             drawLine(
-                color = Color.White,
+                color = Color(0x99FFFFFF),
                 start = Offset(startX, startY),
                 end = Offset(endX, endY),
-                strokeWidth = 3.dp.toPx()
+                strokeWidth = 2.dp.toPx()
             )
         }
 
@@ -240,17 +240,17 @@ fun TachometerDial(
         ) {
             Text(
                 text = "${animatedRating.toInt()}",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Black,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.SemiBold,
                 fontFamily = FontFamily.Monospace,
                 color = Color.White
             )
             Text(
-                text = "INDEX RATING",
+                text = "INDEX",
                 fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
-                color = RacingRed
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 1.2.sp,
+                color = TextGray
             )
         }
     }

@@ -51,7 +51,7 @@ fun QrCodeImage(
         if (bitmap != null) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
-                contentDescription = "Physical Card QR Code",
+                contentDescription = "Digital Card QR Code",
                 modifier = Modifier.size(size - 12.dp)
             )
         }

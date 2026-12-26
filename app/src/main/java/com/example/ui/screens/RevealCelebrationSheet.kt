@@ -86,7 +86,7 @@ fun RevealCelebrationSheet(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Card Registered",
+                            text = "Digital Card Minted",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = TextWhite
@@ -135,7 +135,7 @@ fun RevealCelebrationSheet(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Registered",
+                            text = "Minted",
                             fontSize = 11.sp,
                             color = RacingRed
                         )
