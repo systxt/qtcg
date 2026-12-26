@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Card
@@ -44,15 +44,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.CardInventoryStatus
 import com.example.model.UserCard
-import com.example.ui.theme.CrimsonRed
 import com.example.ui.theme.LegendaryGold
 import com.example.ui.theme.RacingRed
 import com.example.ui.theme.TextGray
@@ -64,25 +66,29 @@ fun HolographicCardView(
     userCard: UserCard,
     modifier: Modifier = Modifier,
     isInteractive: Boolean = true,
-    showFlipHint: Boolean = true
+    showFlipHint: Boolean = true,
+    foilSheenEnabled: Boolean = true,
+    hapticsEnabled: Boolean = true,
+    enableDragTilt: Boolean = true
 ) {
-    var isFlipped by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    var isFlipped by remember(userCard.instanceId) { mutableStateOf(false) }
     var tiltX by remember { mutableFloatStateOf(0f) }
     var tiltY by remember { mutableFloatStateOf(0f) }
 
     val animatedRotationY by animateFloatAsState(
         targetValue = if (isFlipped) 180f else 0f,
-        animationSpec = tween(500, easing = FastOutSlowInEasing),
+        animationSpec = tween(480, easing = FastOutSlowInEasing),
         label = "card_flip"
     )
 
     val animatedTiltX by animateFloatAsState(
-        targetValue = tiltX,
+        targetValue = if (foilSheenEnabled && enableDragTilt) tiltX else 0f,
         animationSpec = tween(120),
         label = "tilt_x"
     )
     val animatedTiltY by animateFloatAsState(
-        targetValue = tiltY,
+        targetValue = if (foilSheenEnabled && enableDragTilt) tiltY else 0f,
         animationSpec = tween(120),
         label = "tilt_y"
     )
@@ -107,26 +113,34 @@ fun HolographicCardView(
                 cameraDistance = 16 * density
             }
             .then(
+                if (isInteractive && enableDragTilt) {
+                    Modifier.pointerInput(Unit) {
+                        detectDragGestures(
+                            onDragEnd = {
+                                tiltX = 0f
+                                tiltY = 0f
+                            },
+                            onDragCancel = {
+                                tiltX = 0f
+                                tiltY = 0f
+                            },
+                            onDrag = { change, dragAmount ->
+                                change.consume()
+                                tiltY = (tiltY + dragAmount.x * 0.12f).coerceIn(-16f, 16f)
+                                tiltX = (tiltX + dragAmount.y * 0.12f).coerceIn(-16f, 16f)
+                            }
+                        )
+                    }
+                } else Modifier
+            )
+            .then(
                 if (isInteractive) {
-                    Modifier
-                        .pointerInput(Unit) {
-                            detectDragGestures(
-                                onDragEnd = {
-                                    tiltX = 0f
-                                    tiltY = 0f
-                                },
-                                onDragCancel = {
-                                    tiltX = 0f
-                                    tiltY = 0f
-                                },
-                                onDrag = { change, dragAmount ->
-                                    change.consume()
-                                    tiltY = (tiltY + dragAmount.x * 0.12f).coerceIn(-18f, 18f)
-                                    tiltX = (tiltX + dragAmount.y * 0.12f).coerceIn(-18f, 18f)
-                                }
-                            )
+                    Modifier.clickable {
+                        if (hapticsEnabled) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         }
-                        .clickable { isFlipped = !isFlipped }
+                        isFlipped = !isFlipped
+                    }
                 } else Modifier
             ),
         contentAlignment = Alignment.Center
@@ -137,41 +151,17 @@ fun HolographicCardView(
                 accentColor = accentColor,
                 rarityColor = rarityColor,
                 tiltX = animatedTiltX,
-                tiltY = animatedTiltY
+                tiltY = animatedTiltY,
+                foilSheenEnabled = foilSheenEnabled,
+                showFlipHint = showFlipHint && isInteractive
             )
         } else {
             Box(modifier = Modifier.graphicsLayer { rotationY = 180f }) {
                 CardBack(
                     userCard = userCard,
                     accentColor = accentColor,
-                    rarityColor = rarityColor
-                )
-            }
-        }
-
-        if (showFlipHint && isInteractive) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(12.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xB80A0A0E))
-                    .border(1.dp, Color(0x1EFFFFFF), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.RotateRight,
-                    contentDescription = "Flip",
-                    tint = RacingRed,
-                    modifier = Modifier.size(13.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = if (isFlipped) "Front" else "QR Back",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = TextWhite
+                    rarityColor = rarityColor,
+                    showFlipHint = showFlipHint && isInteractive
                 )
             }
         }
@@ -184,7 +174,9 @@ private fun CardFront(
     accentColor: Color,
     rarityColor: Color,
     tiltX: Float,
-    tiltY: Float
+    tiltY: Float,
+    foilSheenEnabled: Boolean,
+    showFlipHint: Boolean
 ) {
     val car = userCard.carModel
 
@@ -211,10 +203,10 @@ private fun CardFront(
                     width = 1.dp,
                     brush = Brush.linearGradient(
                         listOf(
-                            Color(0x28FFFFFF),
-                            accentColor.copy(alpha = 0.45f),
-                            rarityColor.copy(alpha = 0.35f),
-                            Color(0x14FFFFFF)
+                            Color(0x22FFFFFF),
+                            accentColor.copy(alpha = 0.35f),
+                            rarityColor.copy(alpha = 0.28f),
+                            Color(0x12FFFFFF)
                         )
                     ),
                     shape = RoundedCornerShape(18.dp)
@@ -224,8 +216,8 @@ private fun CardFront(
                         brush = Brush.horizontalGradient(
                             listOf(
                                 Color.Transparent,
-                                Color(0x26FFFFFF),
-                                Color(0x1AEF4444),
+                                Color(0x20FFFFFF),
+                                accentColor.copy(alpha = 0.14f),
                                 Color.Transparent
                             )
                         ),
@@ -235,20 +227,22 @@ private fun CardFront(
                     )
                 }
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val shimmerX = size.width * (0.5f + (tiltY / 30f))
-                val shimmerY = size.height * (0.5f + (tiltX / 30f))
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.08f),
-                            RacingRed.copy(alpha = 0.06f),
-                            Color.Transparent
-                        ),
-                        center = Offset(shimmerX, shimmerY),
-                        radius = size.width * 0.85f
+            if (foilSheenEnabled) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val shimmerX = size.width * (0.5f + (tiltY / 30f))
+                    val shimmerY = size.height * (0.5f + (tiltX / 30f))
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.06f),
+                                accentColor.copy(alpha = 0.05f),
+                                Color.Transparent
+                            ),
+                            center = Offset(shimmerX, shimmerY),
+                            radius = size.width * 0.85f
+                        )
                     )
-                )
+                }
             }
 
             Column(
@@ -261,26 +255,31 @@ private fun CardFront(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = car.make,
-                            fontSize = 11.sp,
+                            text = car.make.uppercase(),
+                            fontSize = 10.sp,
+                            letterSpacing = 0.8.sp,
                             fontWeight = FontWeight.Medium,
-                            color = RacingRed
+                            color = accentColor.copy(alpha = 0.9f)
                         )
                         Text(
                             text = car.model,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = TextWhite
+                            color = TextWhite,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0x12FFFFFF))
-                            .border(1.dp, Color(0x20FFFFFF), RoundedCornerShape(8.dp))
+                            .background(Color(0x10FFFFFF))
+                            .border(1.dp, Color(0x1CFFFFFF), RoundedCornerShape(8.dp))
                             .padding(horizontal = 9.dp, vertical = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -288,7 +287,7 @@ private fun CardFront(
                             Icon(
                                 imageVector = Icons.Default.Speed,
                                 contentDescription = null,
-                                tint = RacingRed,
+                                tint = accentColor,
                                 modifier = Modifier.size(13.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -310,52 +309,76 @@ private fun CardFront(
                         .fillMaxWidth()
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0x0AFFFFFF))
-                        .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(12.dp)),
+                        .background(
+                            Brush.radialGradient(
+                                listOf(
+                                    accentColor.copy(alpha = 0.08f),
+                                    Color(0x08FFFFFF)
+                                )
+                            )
+                        )
+                        .border(1.dp, Color(0x12FFFFFF), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(64.dp)
+                                .size(60.dp)
                                 .clip(CircleShape)
-                                .background(RacingRed.copy(alpha = 0.1f))
-                                .border(1.dp, RacingRed.copy(alpha = 0.45f), CircleShape),
+                                .background(accentColor.copy(alpha = 0.1f))
+                                .border(1.dp, accentColor.copy(alpha = 0.32f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.FlashOn,
-                                contentDescription = "Vehicle Art",
-                                tint = RacingRed,
-                                modifier = Modifier.size(32.dp)
+                                imageVector = Icons.Default.DirectionsCar,
+                                contentDescription = "Vehicle Silhouette",
+                                tint = accentColor.copy(alpha = 0.9f),
+                                modifier = Modifier.size(28.dp)
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
                         Text(
                             text = "${car.year} • ${car.engineType}",
                             fontSize = 11.sp,
                             color = TextGray,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 12.dp)
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
-                        Text(
-                            text = car.drivetrain,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = TextGray,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0x14FFFFFF))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = car.drivetrain,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextGray,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0x12FFFFFF))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                            Text(
+                                text = "${car.weightLbs} lbs",
+                                fontSize = 10.sp,
+                                fontFamily = FontFamily.Monospace,
+                                color = TextMuted,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0x0DFFFFFF))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
                     }
 
                     if (userCard.upgradeStage > 0) {
@@ -364,8 +387,8 @@ private fun CardFront(
                                 .align(Alignment.TopStart)
                                 .padding(8.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0x28EF4444))
-                                .border(1.dp, Color(0x55EF4444), RoundedCornerShape(6.dp))
+                                .background(Color(0x22EF4444))
+                                .border(1.dp, Color(0x45EF4444), RoundedCornerShape(6.dp))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
@@ -383,8 +406,8 @@ private fun CardFront(
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(LegendaryGold.copy(alpha = 0.16f))
-                                .border(1.dp, LegendaryGold.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                                .background(LegendaryGold.copy(alpha = 0.14f))
+                                .border(1.dp, LegendaryGold.copy(alpha = 0.42f), RoundedCornerShape(6.dp))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
@@ -394,6 +417,16 @@ private fun CardFront(
                                 color = LegendaryGold
                             )
                         }
+                    }
+
+                    if (showFlipHint) {
+                        FlipHintChip(
+                            label = "QR Back",
+                            accentColor = accentColor,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(8.dp)
+                        )
                     }
                 }
 
@@ -463,7 +496,8 @@ private fun CardFront(
 private fun CardBack(
     userCard: UserCard,
     accentColor: Color,
-    rarityColor: Color
+    rarityColor: Color,
+    showFlipHint: Boolean
 ) {
     val car = userCard.carModel
 
@@ -490,10 +524,10 @@ private fun CardBack(
                     width = 1.dp,
                     brush = Brush.linearGradient(
                         listOf(
-                            Color(0x26FFFFFF),
-                            accentColor.copy(alpha = 0.4f),
-                            rarityColor.copy(alpha = 0.3f),
-                            Color(0x14FFFFFF)
+                            Color(0x22FFFFFF),
+                            accentColor.copy(alpha = 0.35f),
+                            rarityColor.copy(alpha = 0.28f),
+                            Color(0x12FFFFFF)
                         )
                     ),
                     shape = RoundedCornerShape(18.dp)
@@ -511,19 +545,26 @@ private fun CardBack(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "QuantumTCG Provenance",
+                        text = "QuantumTCG Digital",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
-                        color = RacingRed
+                        color = accentColor
                     )
 
-                    Text(
-                        text = car.serialPrefix,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = TextGray
-                    )
+                    if (showFlipHint) {
+                        FlipHintChip(
+                            label = "Front",
+                            accentColor = accentColor
+                        )
+                    } else {
+                        Text(
+                            text = car.serialPrefix,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = TextGray
+                        )
+                    }
                 }
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -535,14 +576,14 @@ private fun CardBack(
 
                     QrCodeImage(
                         payload = qrPayload,
-                        size = 148.dp,
+                        size = 144.dp,
                         modifier = Modifier.padding(vertical = 4.dp)
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
-                        text = if (userCard.status == CardInventoryStatus.UNVAULTED_FOR_SALE) "Trade Transfer Token" else "Physical Card QR",
+                        text = if (userCard.status == CardInventoryStatus.UNVAULTED_FOR_SALE) "Trade Transfer Code" else "Digital Card QR",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
                         color = if (userCard.status == CardInventoryStatus.UNVAULTED_FOR_SALE) RacingRed else TextGray
@@ -562,15 +603,15 @@ private fun CardBack(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
                         .background(Color(0x0BFFFFFF))
-                        .border(1.dp, Color(0x16FFFFFF), RoundedCornerShape(8.dp))
+                        .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(8.dp))
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Column {
                         Text(
-                            text = "Registered",
+                            text = "Minted",
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Medium,
-                            color = RacingRed
+                            color = accentColor
                         )
                         Text(
                             text = userCard.formattedScanDate,
@@ -593,6 +634,36 @@ private fun CardBack(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FlipHintChip(
+    label: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xB00A0A0E))
+            .border(1.dp, Color(0x1CFFFFFF), RoundedCornerShape(8.dp))
+            .padding(horizontal = 7.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.RotateRight,
+            contentDescription = "Flip card",
+            tint = accentColor,
+            modifier = Modifier.size(12.dp)
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium,
+            color = TextWhite
+        )
     }
 }
 

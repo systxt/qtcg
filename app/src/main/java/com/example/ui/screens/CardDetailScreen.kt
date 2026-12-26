@@ -21,6 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.Restore
@@ -34,6 +36,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,11 +45,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.CardInventoryStatus
 import com.example.model.PerformancePart
 import com.example.model.UserCard
@@ -77,10 +85,25 @@ fun CardDetailScreen(
         viewModel.closeInspection()
     }
 
+    val foilSheenEnabled by viewModel.foilSheenEnabled.collectAsStateWithLifecycle()
+    val hapticsEnabled by viewModel.hapticsEnabled.collectAsStateWithLifecycle()
+    val haptics = LocalHapticFeedback.current
+    @Suppress("DEPRECATION")
+    val clipboard = LocalClipboardManager.current
+
     var showUnvaultConfirmDialog by remember { mutableStateOf(false) }
+    var copiedPayload by remember { mutableStateOf(false) }
+
+    LaunchedEffect(copiedPayload) {
+        if (copiedPayload) {
+            kotlinx.coroutines.delay(1800)
+            copiedPayload = false
+        }
+    }
 
     val car = userCard.carModel
     val isUnvaulted = userCard.status == CardInventoryStatus.UNVAULTED_FOR_SALE
+    val activePayload = if (isUnvaulted) userCard.tradeTransferQrPayload else userCard.physicalQrPayload
 
     LiquidBackground(modifier = modifier.fillMaxSize()) {
         Scaffold(
@@ -111,7 +134,7 @@ fun CardDetailScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Back to Inventory",
+                                    contentDescription = "Back to Vault",
                                     tint = Color.White
                                 )
                             }
@@ -158,7 +181,10 @@ fun CardDetailScreen(
                     userCard = userCard,
                     modifier = Modifier.padding(horizontal = 16.dp),
                     isInteractive = true,
-                    showFlipHint = true
+                    showFlipHint = true,
+                    foilSheenEnabled = foilSheenEnabled,
+                    hapticsEnabled = hapticsEnabled,
+                    enableDragTilt = true
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -167,7 +193,14 @@ fun CardDetailScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     backgroundColor = LiquidGlassBase,
-                    borderColor = LiquidGlassBorder
+                    borderColor = LiquidGlassBorder,
+                    onClick = {
+                        clipboard.setText(AnnotatedString(activePayload))
+                        copiedPayload = true
+                        if (hapticsEnabled) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                    }
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Row(
@@ -184,25 +217,34 @@ fun CardDetailScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Scan Provenance",
+                                    text = "Digital Provenance",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = TextGray
                                 )
                             }
-                            Text(
-                                text = userCard.serialNumber,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                fontFamily = FontFamily.Monospace,
-                                color = TextGray
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = if (copiedPayload) "Copied" else userCard.serialNumber,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = if (copiedPayload) Color(0xFF10B981) else TextGray
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Icon(
+                                    imageVector = if (copiedPayload) Icons.Default.Check else Icons.Default.ContentCopy,
+                                    contentDescription = "Copy card code",
+                                    tint = if (copiedPayload) Color(0xFF10B981) else TextMuted,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
-                            text = "Scanned ${userCard.formattedScanDate}",
+                            text = "Minted ${userCard.formattedScanDate}",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                             color = TextWhite
@@ -211,7 +253,7 @@ fun CardDetailScreen(
                         Spacer(modifier = Modifier.height(2.dp))
 
                         Text(
-                            text = userCard.physicalQrPayload,
+                            text = activePayload,
                             fontSize = 10.sp,
                             color = TextMuted,
                             fontFamily = FontFamily.Monospace
@@ -335,7 +377,12 @@ fun CardDetailScreen(
                                 currentLevel = currentLevel,
                                 canUpgrade = canUpgrade,
                                 isMax = currentLevel >= part.maxLevel,
-                                onUpgrade = { viewModel.upgradeCard(userCard.instanceId, part) }
+                                onUpgrade = {
+                                    if (hapticsEnabled) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                    viewModel.upgradeCard(userCard.instanceId, part)
+                                }
                             )
 
                             Spacer(modifier = Modifier.height(8.dp))
@@ -361,7 +408,7 @@ fun CardDetailScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Trade & Marketplace",
+                                text = "Digital Trading",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = TextGray
@@ -372,9 +419,9 @@ fun CardDetailScreen(
 
                         Text(
                             text = if (isUnvaulted) {
-                                "This physical card is unvaulted for peer-to-peer trading or third-party listing. Re-vault it to restore tuning and arcade eligibility."
+                                "This digital card is unvaulted for peer-to-peer transfer. Re-vault it to restore tuning and arcade eligibility."
                             } else {
-                                "Unvault this card to remove it from your active digital inventory before trading or selling the physical card."
+                                "Unvault this digital card to generate a peer-to-peer transfer token for trading."
                             },
                             fontSize = 12.sp,
                             color = TextMuted,
@@ -432,10 +479,10 @@ fun CardDetailScreen(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "Remove from Inventory for Trade/Sale",
+                                        text = "Unvault for Trade",
                                         color = TextWhite,
                                         fontWeight = FontWeight.Medium,
-                                        fontSize = 12.sp
+                                        fontSize = 13.sp
                                     )
                                 }
                             }
@@ -450,14 +497,14 @@ fun CardDetailScreen(
                 onDismissRequest = { showUnvaultConfirmDialog = false },
                 title = {
                     Text(
-                        text = "Remove from Inventory?",
+                        text = "Unvault Digital Card?",
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White
                     )
                 },
                 text = {
                     Text(
-                        text = "This marks ${car.fullName} as unvaulted so the physical card can be sold or traded peer-to-peer.",
+                        text = "This generates a transfer token for ${car.fullName} so it can be traded peer-to-peer.",
                         color = TextGray,
                         fontSize = 13.sp
                     )
@@ -470,7 +517,7 @@ fun CardDetailScreen(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = RacingRed)
                     ) {
-                        Text("Remove Card", fontWeight = FontWeight.SemiBold)
+                        Text("Unvault Card", fontWeight = FontWeight.SemiBold)
                     }
                 },
                 dismissButton = {
@@ -492,6 +539,15 @@ private fun UpgradePartRow(
     isMax: Boolean,
     onUpgrade: () -> Unit
 ) {
+    val boostPreview = remember(part) {
+        buildList {
+            if (part.hpBonusPerLevel > 0) add("+${part.hpBonusPerLevel} HP")
+            if (part.topSpeedBonusPerLevel > 0) add("+${part.topSpeedBonusPerLevel} MPH")
+            if (part.zeroToSixtyReductionPerLevel > 0f) add("-${"%.2f".format(part.zeroToSixtyReductionPerLevel)}s 0-60")
+            if (part.handlingBonusPerLevel > 0f) add("+${"%.2f".format(part.handlingBonusPerLevel)}G")
+        }.joinToString(" · ")
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -520,7 +576,7 @@ private fun UpgradePartRow(
                 )
             }
             Text(
-                text = part.description,
+                text = if (!isMax && boostPreview.isNotEmpty()) boostPreview else part.description,
                 fontSize = 11.sp,
                 color = TextMuted,
                 lineHeight = 14.sp

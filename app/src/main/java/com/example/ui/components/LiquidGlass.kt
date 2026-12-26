@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.ui.theme.PitchDark
 import com.example.ui.theme.RacingRed
 
@@ -166,20 +168,21 @@ fun LiquidGlassPill(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    activeColor: Color = RacingRed
+    activeColor: Color = RacingRed,
+    enabled: Boolean = true
 ) {
     val backgroundBrush = if (isSelected) {
         Brush.verticalGradient(
             listOf(
-                activeColor.copy(alpha = 0.25f),
-                activeColor.copy(alpha = 0.14f)
+                activeColor.copy(alpha = 0.22f),
+                activeColor.copy(alpha = 0.12f)
             )
         )
     } else {
         Brush.verticalGradient(
             listOf(
-                Color(0x0EFFFFFF),
-                Color(0x0A101018)
+                Color(0x0CFFFFFF),
+                Color(0x08101018)
             )
         )
     }
@@ -187,16 +190,16 @@ fun LiquidGlassPill(
     val borderBrush = if (isSelected) {
         Brush.linearGradient(
             listOf(
-                Color(0x30FFFFFF),
-                activeColor.copy(alpha = 0.6f),
-                Color(0x18FFFFFF)
+                Color(0x28FFFFFF),
+                activeColor.copy(alpha = 0.55f),
+                Color(0x14FFFFFF)
             )
         )
     } else {
         Brush.linearGradient(
             listOf(
-                Color(0x16FFFFFF),
-                Color(0x0AFFFFFF)
+                Color(0x14FFFFFF),
+                Color(0x08FFFFFF)
             )
         )
     }
@@ -206,26 +209,33 @@ fun LiquidGlassPill(
             .clip(RoundedCornerShape(50))
             .background(backgroundBrush)
             .border(1.dp, borderBrush, RoundedCornerShape(50))
-            .clickable { onClick() },
+            .clickable(enabled = enabled) { onClick() }
+            .drawBehind {
+                drawLine(
+                    brush = Brush.horizontalGradient(
+                        listOf(
+                            Color.Transparent,
+                            if (isSelected) Color(0x30FFFFFF) else Color(0x14FFFFFF),
+                            Color.Transparent
+                        )
+                    ),
+                    start = Offset(size.width * 0.22f, 1f),
+                    end = Offset(size.width * 0.78f, 1f),
+                    strokeWidth = 1.0f
+                )
+            }
+            .padding(horizontal = 13.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .drawBehind {
-                    drawLine(
-                        brush = Brush.horizontalGradient(
-                            listOf(
-                                Color.Transparent,
-                                if (isSelected) Color(0x35FFFFFF) else Color(0x18FFFFFF),
-                                Color.Transparent
-                            )
-                        ),
-                        start = Offset(size.width * 0.22f, 1f),
-                        end = Offset(size.width * 0.78f, 1f),
-                        strokeWidth = 1.0f
-                    )
-                }
+        androidx.compose.material3.Text(
+            text = text,
+            fontSize = 12.sp,
+            fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
+            color = when {
+                !enabled -> Color(0x55A1A1AA)
+                isSelected -> Color.White
+                else -> Color(0xFFA1A1AA)
+            }
         )
     }
 }

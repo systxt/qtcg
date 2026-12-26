@@ -460,7 +460,7 @@ private fun EmptyCardsPrompt(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
-            imageVector = Icons.Default.QrCodeScanner,
+            imageVector = Icons.Default.AutoAwesome,
             contentDescription = null,
             tint = TextMuted,
             modifier = Modifier.size(28.dp)
@@ -484,7 +484,7 @@ private fun EmptyCardsPrompt(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Scan Card",
+                text = "Open Digital Pack",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = TextWhite
@@ -543,8 +543,8 @@ private fun LuckyBoxSection(
 
                     if (inventoryCards.isEmpty()) {
                         EmptyCardsPrompt(
-                            message = "Scan a physical card first to unlock Lucky Box tuning.",
-                            onScanClick = { viewModel.openScanner() }
+                            message = "Open a digital pack first to unlock Lucky Box tuning.",
+                            onScanClick = { viewModel.openDigitalPack() }
                         )
                     } else {
                         LazyRow(
@@ -1066,8 +1066,8 @@ private fun StatBattleSection(
 
                     if (inventoryCards.isEmpty()) {
                         EmptyCardsPrompt(
-                            message = "Scan at least 3 physical cards to build a Stat Battle squad.",
-                            onScanClick = { viewModel.openScanner() }
+                            message = "Open digital packs to assemble a 3-car Stat Battle squad.",
+                            onScanClick = { viewModel.openDigitalPack() }
                         )
                     } else {
                         Row(
